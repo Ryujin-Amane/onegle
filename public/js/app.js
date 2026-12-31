@@ -642,6 +642,34 @@ async function bootstrap() {
 
   $('btn-start-vibing').onclick = startVibing;
 
+  const shareBtn = $('btn-share-onegle');
+  if (shareBtn) {
+    shareBtn.onclick = async () => {
+      const shareData = {
+        title: 'Onegle — Meet New People Instantly, Safely',
+        text: 'Try Onegle — instant random video chat with a 3D globe, country filters, and built-in safety!',
+        url: 'https://onegle.onrender.com/',
+      };
+      if (navigator.share) {
+        try {
+          await navigator.share(shareData);
+          return;
+        } catch {
+          // Fallback to clipboard
+        }
+      }
+      try {
+        await navigator.clipboard.writeText(`${shareData.text} ${shareData.url}`);
+        shareBtn.textContent = 'Invite Link Copied!';
+        setTimeout(() => {
+          shareBtn.textContent = 'Invite Friends / Share Onegle';
+        }, 2500);
+      } catch {
+        showAlert('Share this link: https://onegle.onrender.com/');
+      }
+    };
+  }
+
   const triggerNext = () => {
     if (state.safetyState === 'blocked') return;
     closePeerConnection();
