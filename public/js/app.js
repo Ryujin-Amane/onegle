@@ -11,13 +11,30 @@ const ICEBREAKERS = [
   'If you could learn any skill overnight, what would it be?',
 ];
 
+const FILTER_PRESETS = {
+  studio: 'brightness(1.07) contrast(1.03) saturate(1.08)',
+  golden: 'brightness(1.06) contrast(1.04) saturate(1.16) sepia(0.14)',
+  rose: 'brightness(1.08) contrast(1.02) saturate(1.12) hue-rotate(-6deg)',
+  crisp: 'brightness(1.04) contrast(1.12) saturate(1.1)',
+  cool: 'brightness(1.05) contrast(1.06) saturate(0.95) hue-rotate(8deg)',
+  bw: 'brightness(1.06) contrast(1.14) grayscale(1)',
+  natural: 'none',
+};
+
 const state = {
   socket: null,
   pc: null,
   pendingSignals: [],
   pendingCandidates: [],
   isInitiator: false,
+  rawStream: null,
   localStream: null,
+  rawVideoEl: null,
+  filterCanvas: null,
+  filterRaf: null,
+  activeFilter: 'studio',
+  portraitLens: true,
+  disconnectGraceTimer: null,
   nsfwModel: null,
   scanTimer: null,
   unsafeStreak: 0,
@@ -185,9 +202,25 @@ function stopLocalMedia() {
     clearInterval(state.scanTimer);
     state.scanTimer = null;
   }
+  if (state.filterRaf) {
+    cancelAnimationFrame(state.filterRaf);
+    state.filterRaf = null;
+  }
+  if (state.disconnectGraceTimer) {
+    clearTimeout(state.disconnectGraceTimer);
+    state.disconnectGraceTimer = null;
+  }
   if (state.localStream) {
     for (const track of state.localStream.getTracks()) track.stop();
     state.localStream = null;
+  }
+  if (state.rawStream) {
+    for (const track of state.rawStream.getTracks()) track.stop();
+    state.rawStream = null;
+  }
+  if (state.rawVideoEl) {
+    state.rawVideoEl.srcObject = null;
+    state.rawVideoEl = null;
   }
   const local = $('local-video');
   if (local) local.srcObject = null;
@@ -198,11 +231,22 @@ async function acquireMediaStream() {
     throw new Error('UNSUPPORTED_BROWSER');
   }
 
+  const audioConstraints = {
+    echoCancellation: true,
+    noiseSuppression: true,
+    autoGainControl: true,
+  };
+
   try {
     return {
       stream: await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: true,
+        video: {
+          facingMode: 'user',
+          width: { ideal: 640 },
+          height: { ideal: 360 },
+          frameRate: { ideal: 24, max: 24 },
+        },
+        audio: audioConstraints,
       }),
       hasAudio: true,
     };
@@ -210,7 +254,7 @@ async function acquireMediaStream() {
     if (err && (err.name === 'OverconstrainedError' || err.name === 'NotFoundError')) {
       try {
         return {
-          stream: await navigator.mediaDevices.getUserMedia({ video: true, audio: true }),
+          stream: await navigator.mediaDevices.getUserMedia({ video: true, audio: audioConstraints }),
           hasAudio: true,
         };
       } catch {
@@ -220,6 +264,84 @@ async function acquireMediaStream() {
     }
     throw err;
   }
+}
+
+async function createFilteredStream(rawStream) {
+  const rawVideo = document.createElement('video');
+  rawVideo.muted = true;
+  rawVideo.playsInline = true;
+  rawVideo.srcObject = rawStream;
+  await rawVideo.play().catch(() => {});
+  await waitForVideoReady(rawVideo);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 640;
+  canvas.height = 360;
+  const ctx = canvas.getContext('2d', { alpha: false });
+  if (!ctx) return rawStream;
+
+  state.rawVideoEl = rawVideo;
+  state.filterCanvas = canvas;
+
+  const drawFrame = () => {
+    if (!state.rawStream) return;
+    if (rawVideo.readyState >= 2 && rawVideo.videoWidth > 0) {
+      const vw = rawVideo.videoWidth;
+      const vh = rawVideo.videoHeight;
+      const targetRatio = 16 / 9;
+      let sx = 0;
+      let sy = 0;
+      let sw = vw;
+      let sh = vh;
+
+      // Center-crop source to 16:9 so faces never stretch between phone and PC
+      if (vw / vh > targetRatio) {
+        sw = vh * targetRatio;
+        sx = (vw - sw) / 2;
+      } else {
+        sh = vw / targetRatio;
+        sy = (vh - sh) / 2;
+      }
+
+      // Portrait lens: gentle center zoom + subtle 3% slimming to counter wide-angle distortion
+      const zoom = state.portraitLens ? 1.08 : 1.0;
+      const slim = state.portraitLens ? 0.96 : 1.0;
+      const dw = canvas.width * zoom * slim;
+      const dh = canvas.height * zoom;
+      const dx = (canvas.width - dw) / 2;
+      const dy = (canvas.height - dh) / 2;
+
+      ctx.fillStyle = '#12110f';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.save();
+      ctx.filter = FILTER_PRESETS[state.activeFilter] || 'none';
+      ctx.drawImage(rawVideo, sx, sy, sw, sh, dx, dy, dw, dh);
+      ctx.restore();
+
+      // Subtle soft-focus beauty glow pass when Portrait lens or Studio/Golden/Rose is active
+      if (
+        state.portraitLens &&
+        state.activeFilter !== 'natural' &&
+        state.activeFilter !== 'bw'
+      ) {
+        ctx.save();
+        ctx.globalAlpha = 0.14;
+        ctx.filter = 'blur(3px) brightness(1.1)';
+        ctx.drawImage(canvas, 0, 0);
+        ctx.restore();
+      }
+    }
+    state.filterRaf = requestAnimationFrame(drawFrame);
+  };
+
+  drawFrame();
+
+  const processed = canvas.captureStream(24);
+  for (const audioTrack of rawStream.getAudioTracks()) {
+    processed.addTrack(audioTrack);
+  }
+  return processed;
 }
 
 async function waitForVideoReady(videoEl) {
@@ -340,7 +462,21 @@ async function createPeerConnection(initiator) {
 
   if (state.localStream) {
     for (const track of state.localStream.getTracks()) {
-      pc.addTrack(track, state.localStream);
+      const sender = pc.addTrack(track, state.localStream);
+      if (track.kind === 'video' && typeof sender.getParameters === 'function') {
+        try {
+          const params = sender.getParameters();
+          if (!params.encodings || params.encodings.length === 0) {
+            params.encodings = [{}];
+          }
+          params.encodings[0].maxBitrate = 420_000;
+          params.encodings[0].maxFramerate = 24;
+          params.degradationPreference = 'maintain-framerate';
+          sender.setParameters(params).catch(() => {});
+        } catch {
+          // Ignore unsupported bitrate parameter
+        }
+      }
     }
   }
 
@@ -364,7 +500,11 @@ async function createPeerConnection(initiator) {
     const ice = pc.iceConnectionState;
     const conn = pc.connectionState;
     if (ice === 'connected' || ice === 'completed' || conn === 'connected') {
-      setConnectionBadge('safe', 'Live HD');
+      if (state.disconnectGraceTimer) {
+        clearTimeout(state.disconnectGraceTimer);
+        state.disconnectGraceTimer = null;
+      }
+      setConnectionBadge('safe', 'Live');
       $('stage-status').classList.add('hidden');
     } else if (ice === 'checking' || conn === 'connecting') {
       setConnectionBadge('warn', 'Connecting');
@@ -374,7 +514,16 @@ async function createPeerConnection(initiator) {
         pc.restartIce();
       }
     } else if (ice === 'disconnected') {
-      setConnectionBadge('warn', 'Reconnecting');
+      if (!state.disconnectGraceTimer) {
+        state.disconnectGraceTimer = setTimeout(() => {
+          if (pc.iceConnectionState === 'disconnected') {
+            setConnectionBadge('warn', 'Reconnecting');
+            if (state.isInitiator && typeof pc.restartIce === 'function') {
+              pc.restartIce();
+            }
+          }
+        }, 3000);
+      }
     }
   };
 
@@ -453,10 +602,11 @@ async function startVibing() {
     return;
   }
 
-  state.localStream = mediaResult.stream;
+  state.rawStream = mediaResult.stream;
+  state.localStream = await createFilteredStream(mediaResult.stream);
   const localVideo = $('local-video');
   localVideo.classList.toggle('mirrored', state.mirrored);
-  localVideo.srcObject = mediaResult.stream;
+  localVideo.srcObject = state.localStream;
   await localVideo.play().catch(() => {});
   await waitForVideoReady(localVideo);
 
@@ -716,6 +866,23 @@ async function bootstrap() {
     showWorkspace(false);
     setSafetyBadge('idle', 'Safety shield ready');
   };
+
+  document.querySelectorAll('.filter-chip[data-filter]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.filter-chip[data-filter]').forEach((c) => c.classList.remove('active'));
+      chip.classList.add('active');
+      state.activeFilter = chip.getAttribute('data-filter') || 'studio';
+    });
+  });
+
+  const portraitBtn = $('btn-portrait-lens');
+  if (portraitBtn) {
+    portraitBtn.onclick = () => {
+      state.portraitLens = !state.portraitLens;
+      portraitBtn.classList.toggle('active', state.portraitLens);
+      portraitBtn.textContent = state.portraitLens ? 'Portrait lens: On' : 'Portrait lens: Off';
+    };
+  }
 
   $('btn-mic').onclick = () => {
     if (!state.localStream) return;

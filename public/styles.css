@@ -542,8 +542,9 @@ textarea.text-input {
 
 .video-stage {
   position: relative;
-  flex: 1;
-  min-height: 440px;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 68vh;
   border-radius: 16px;
   overflow: hidden;
   border: 1px solid var(--hairline-strong);
@@ -553,7 +554,8 @@ textarea.text-input {
 #remote-video {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  background: var(--bg-deep);
 }
 
 #remote-video.blurred,
@@ -563,14 +565,51 @@ textarea.text-input {
 
 .pip-box {
   position: absolute;
-  right: 16px;
-  bottom: 16px;
-  width: 212px;
-  aspect-ratio: 16 / 10;
+  right: 12px;
+  bottom: 12px;
+  width: 200px;
+  aspect-ratio: 16 / 9;
   border-radius: 10px;
   overflow: hidden;
   border: 1px solid var(--hairline-strong);
   background: var(--bg-deep);
+}
+
+.filter-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+}
+
+.filter-chip {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid var(--hairline);
+  background: var(--bg-deep);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms var(--ease), color 150ms var(--ease), border-color 150ms var(--ease);
+}
+
+.filter-chip:hover {
+  color: var(--text-primary);
+  border-color: var(--hairline-strong);
+}
+
+.filter-chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #12110f;
+  font-weight: 600;
 }
 
 #local-video {
