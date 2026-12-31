@@ -4,7 +4,7 @@ import { z } from 'zod';
 export const MAX_CHAT_LENGTH = 500;
 export const MAX_INTERESTS = 8;
 export const MAX_INTEREST_LENGTH = 24;
-export const MAX_SOCKET_PAYLOAD_BYTES = 16 * 1024;
+export const MAX_SOCKET_PAYLOAD_BYTES = 64 * 1024;
 
 const EPHEMERAL_SALT = randomBytes(16).toString('hex');
 const CONTROL_CHARS_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
@@ -90,7 +90,7 @@ export const safetyStatusSchema = z.object({
 export const signalSchema = z
   .object({
     type: z.enum(['offer', 'answer', 'pranswer', 'rollback']).optional(),
-    sdp: z.string().max(12000).optional(),
+    sdp: z.string().max(60000).optional(),
     candidate: z
       .object({
         candidate: z.string().max(1024),

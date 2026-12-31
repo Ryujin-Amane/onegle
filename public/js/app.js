@@ -14,6 +14,9 @@ const ICEBREAKERS = [
 const state = {
   socket: null,
   pc: null,
+  pendingSignals: [],
+  pendingCandidates: [],
+  isInitiator: false,
   localStream: null,
   nsfwModel: null,
   scanTimer: null,
@@ -165,9 +168,13 @@ function closePeerConnection() {
     state.pc.onicecandidate = null;
     state.pc.ontrack = null;
     state.pc.oniceconnectionstatechange = null;
+    state.pc.onconnectionstatechange = null;
     state.pc.close();
     state.pc = null;
   }
+  state.pendingSignals = [];
+  state.pendingCandidates = [];
+  state.isInitiator = false;
   const remote = $('remote-video');
   if (remote) remote.srcObject = null;
   setConnectionBadge('idle', 'Ready');
@@ -294,8 +301,39 @@ async function runSafetyScanOnce() {
   return true;
 }
 
+async function handleSignal(data) {
+  const pc = state.pc;
+  if (!pc) {
+    state.pendingSignals.push(data);
+    return;
+  }
+  try {
+    if (data.sdp && data.type) {
+      await pc.setRemoteDescription(new RTCSessionDescription({ type: data.type, sdp: data.sdp }));
+      while (state.pendingCandidates.length > 0) {
+        const cand = state.pendingCandidates.shift();
+        await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+      }
+      if (data.type === 'offer') {
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        state.socket?.emit('signal', { type: answer.type, sdp: answer.sdp });
+      }
+    } else if (data.candidate) {
+      if (!pc.remoteDescription) {
+        state.pendingCandidates.push(data.candidate);
+      } else {
+        await pc.addIceCandidate(new RTCIceCandidate(data.candidate));
+      }
+    }
+  } catch {
+    // Ignore transient negotiation race
+  }
+}
+
 async function createPeerConnection(initiator) {
   closePeerConnection();
+  state.isInitiator = initiator;
   setConnectionBadge('warn', 'Connecting');
   const pc = new RTCPeerConnection({ iceServers: state.config.iceServers });
   state.pc = pc;
@@ -310,6 +348,7 @@ async function createPeerConnection(initiator) {
     const remote = $('remote-video');
     if (remote && event.streams[0]) {
       remote.srcObject = event.streams[0];
+      remote.play().catch(() => {});
       $('stage-status').classList.add('hidden');
       setConnectionBadge('safe', 'Live HD');
     }
@@ -321,12 +360,31 @@ async function createPeerConnection(initiator) {
     }
   };
 
-  pc.oniceconnectionstatechange = () => {
-    const s = pc.iceConnectionState;
-    if (s === 'connected' || s === 'completed') setConnectionBadge('safe', 'Live HD');
-    else if (s === 'checking') setConnectionBadge('warn', 'Connecting');
-    else if (s === 'disconnected' || s === 'failed') setConnectionBadge('danger', 'Reconnecting');
+  const updateConnState = () => {
+    const ice = pc.iceConnectionState;
+    const conn = pc.connectionState;
+    if (ice === 'connected' || ice === 'completed' || conn === 'connected') {
+      setConnectionBadge('safe', 'Live HD');
+      $('stage-status').classList.add('hidden');
+    } else if (ice === 'checking' || conn === 'connecting') {
+      setConnectionBadge('warn', 'Connecting');
+    } else if (ice === 'failed' || conn === 'failed') {
+      setConnectionBadge('danger', 'Reconnecting');
+      if (state.isInitiator && typeof pc.restartIce === 'function') {
+        pc.restartIce();
+      }
+    } else if (ice === 'disconnected') {
+      setConnectionBadge('warn', 'Reconnecting');
+    }
   };
+
+  pc.oniceconnectionstatechange = updateConnState;
+  pc.onconnectionstatechange = updateConnState;
+
+  while (state.pendingSignals.length > 0) {
+    const queued = state.pendingSignals.shift();
+    await handleSignal(queued);
+  }
 
   if (initiator) {
     const offer = await pc.createOffer();
@@ -487,22 +545,8 @@ function initSocket() {
   });
 
   socket.on('signal', async (data) => {
-    const pc = state.pc;
-    if (!pc || !data) return;
-    try {
-      if (data.sdp && data.type) {
-        await pc.setRemoteDescription(new RTCSessionDescription({ type: data.type, sdp: data.sdp }));
-        if (data.type === 'offer') {
-          const answer = await pc.createAnswer();
-          await pc.setLocalDescription(answer);
-          socket.emit('signal', { type: answer.type, sdp: answer.sdp });
-        }
-      } else if (data.candidate) {
-        await pc.addIceCandidate(new RTCIceCandidate(data.candidate));
-      }
-    } catch {
-      // Ignore transient negotiation race
-    }
+    if (!data) return;
+    await handleSignal(data);
   });
 
   socket.on('chat', (data) => {
