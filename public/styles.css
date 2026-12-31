@@ -1,4 +1,5 @@
 :root {
+  color-scheme: dark;
   --bg-deep: #12110f;
   --bg: #161513;
   --surface: #1c1a18;
@@ -262,6 +263,11 @@ textarea.text-input {
 .select-input:focus,
 .text-input:focus {
   border-color: var(--accent);
+}
+
+.select-input option {
+  background: var(--bg-deep);
+  color: var(--text-primary);
 }
 
 .tag-box {
