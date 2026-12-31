@@ -47,7 +47,7 @@ function playChime(freq = 660, duration = 0.09) {
     const gain = ctx.createGain();
     osc.type = 'sine';
     osc.frequency.value = freq;
-    gain.gain.setValueAtTime(0.06, ctx.currentTime);
+    gain.gain.setValueAtTime(0.05, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
     osc.connect(gain);
     gain.connect(ctx.destination);
@@ -72,22 +72,38 @@ function showAlert(msg) {
 
 function setSafetyBadge(kind, text) {
   const badge = $('safety-badge');
-  if (!badge) return;
-  badge.className = 'pill';
-  if (kind === 'safe') badge.classList.add('pill-safe');
-  else if (kind === 'warn') badge.classList.add('pill-warn');
-  else if (kind === 'danger') badge.classList.add('pill-danger');
-  badge.textContent = text;
+  const dot = $('safety-dot');
+  if (badge) badge.textContent = text;
+  if (dot) {
+    dot.className = 'status-dot';
+    if (kind === 'safe') dot.classList.add('live');
+    else if (kind === 'warn') dot.classList.add('warn');
+    else if (kind === 'danger') dot.classList.add('danger');
+  }
 }
 
 function setConnectionBadge(kind, text) {
   const badge = $('connection-badge');
-  if (!badge) return;
-  badge.className = 'pill';
-  if (kind === 'safe') badge.classList.add('pill-safe');
-  else if (kind === 'warn') badge.classList.add('pill-warn');
-  else if (kind === 'danger') badge.classList.add('pill-danger');
-  badge.textContent = text;
+  const dot = $('connection-dot');
+  if (badge) badge.textContent = text;
+  if (dot) {
+    dot.className = 'status-dot';
+    if (kind === 'safe') dot.classList.add('live');
+    else if (kind === 'warn') dot.classList.add('warn');
+    else if (kind === 'danger') dot.classList.add('danger');
+  }
+}
+
+function setNextButtonText(label) {
+  const btn = $('btn-next');
+  if (!btn) return;
+  btn.innerHTML = '';
+  const span = document.createElement('span');
+  span.textContent = label;
+  const keycap = document.createElement('span');
+  keycap.className = 'keycap';
+  keycap.textContent = 'Esc';
+  btn.append(span, keycap);
 }
 
 function appendChatMessage(kind, text) {
@@ -184,7 +200,6 @@ async function acquireMediaStream() {
       hasAudio: true,
     };
   } catch (err) {
-    // Fallback if ideal constraints or microphone fail
     if (err && (err.name === 'OverconstrainedError' || err.name === 'NotFoundError')) {
       try {
         return {
@@ -192,7 +207,6 @@ async function acquireMediaStream() {
           hasAudio: true,
         };
       } catch {
-        // Video-only fallback if no microphone is present
         const videoOnly = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
         return { stream: videoOnly, hasAudio: false };
       }
@@ -262,12 +276,12 @@ async function runSafetyScanOnce() {
     if (flagged.probability >= 0.75 || state.unsafeStreak >= 2) {
       state.safetyState = 'blocked';
       $('local-video').classList.add('blurred');
-      setSafetyBadge('danger', 'Safety Shield Triggered');
+      setSafetyBadge('danger', 'Safety shield paused');
       showAlert('Inappropriate content detected. Your video has been paused for safety.');
       state.socket?.emit('safety_status', { safe: false, reason: flagged.className });
       closePeerConnection();
       $('stage-status').classList.remove('hidden');
-      $('stage-status-text').textContent = 'Video paused by Safety Shield.';
+      $('stage-status-text').textContent = 'Video paused by safety shield';
       return false;
     }
     return true;
@@ -276,13 +290,13 @@ async function runSafetyScanOnce() {
   state.unsafeStreak = 0;
   state.safetyState = 'clear';
   $('local-video').classList.remove('blurred');
-  setSafetyBadge('safe', 'Safety Check Passed');
+  setSafetyBadge('safe', 'Safety check passed');
   return true;
 }
 
 async function createPeerConnection(initiator) {
   closePeerConnection();
-  setConnectionBadge('warn', 'Connecting...');
+  setConnectionBadge('warn', 'Connecting');
   const pc = new RTCPeerConnection({ iceServers: state.config.iceServers });
   state.pc = pc;
 
@@ -310,8 +324,8 @@ async function createPeerConnection(initiator) {
   pc.oniceconnectionstatechange = () => {
     const s = pc.iceConnectionState;
     if (s === 'connected' || s === 'completed') setConnectionBadge('safe', 'Live HD');
-    else if (s === 'checking') setConnectionBadge('warn', 'Connecting...');
-    else if (s === 'disconnected' || s === 'failed') setConnectionBadge('danger', 'Reconnecting...');
+    else if (s === 'checking') setConnectionBadge('warn', 'Connecting');
+    else if (s === 'disconnected' || s === 'failed') setConnectionBadge('danger', 'Reconnecting');
   };
 
   if (initiator) {
@@ -336,7 +350,7 @@ async function getBotToken() {
 
 async function startVibing() {
   if (!$('age-confirm').checked) {
-    showAlert('Please confirm you are 18+ and accept the Terms & Community Guidelines.');
+    showAlert('Please confirm you are 18 or older and accept the terms.');
     return;
   }
   showAlert(null);
@@ -346,7 +360,7 @@ async function startVibing() {
   const captchaToken = await getBotToken();
 
   if (state.mode === 'text') {
-    setSafetyBadge('safe', 'Text Safe Mode');
+    setSafetyBadge('safe', 'Text mode');
     state.socket?.emit('join', {
       mode: 'text',
       interests: state.interests,
@@ -360,9 +374,9 @@ async function startVibing() {
   }
 
   state.unsafeStreak = 0;
-  setSafetyBadge('warn', 'Checking Camera...');
+  setSafetyBadge('warn', 'Checking camera');
   $('stage-status').classList.remove('hidden');
-  $('stage-status-text').textContent = 'Preparing camera and running quick safety check...';
+  $('stage-status-text').textContent = 'Starting camera and running safety check';
 
   let mediaResult;
   try {
@@ -372,11 +386,11 @@ async function startVibing() {
     showWorkspace(false);
     const name = err?.name || '';
     if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
-      showAlert('Please allow camera access in your browser address bar, or switch to Text Only.');
+      showAlert('Allow camera access in your browser address bar, or switch to Text only.');
     } else if (name === 'NotReadableError' || name === 'TrackStartError') {
-      showAlert('Your camera is currently being used by another app or tab. Close it and try again.');
+      showAlert('Your camera is being used by another app or tab. Close it and try again.');
     } else {
-      showAlert('Could not start your camera. Check your device connection or try Text Only.');
+      showAlert('Could not start your camera. Check your device or try Text only.');
     }
     return;
   }
@@ -389,7 +403,7 @@ async function startVibing() {
   await waitForVideoReady(localVideo);
 
   if (!mediaResult.hasAudio) {
-    appendChatMessage('system', 'No microphone detected — joined with camera + text.');
+    appendChatMessage('system', 'No microphone detected. Joined with camera and text.');
   }
 
   try {
@@ -400,8 +414,7 @@ async function startVibing() {
       runSafetyScanOnce().catch(() => {});
     }, state.config.scanIntervalMs);
   } catch {
-    // Allow matchmaking even if client graphics acceleration is unavailable
-    setSafetyBadge('safe', 'Safety Shield Active');
+    setSafetyBadge('safe', 'Safety shield active');
   }
 
   state.socket?.emit('join', {
@@ -438,8 +451,8 @@ function initSocket() {
     $('typing-bar').textContent = '';
     $('btn-retry-match').classList.add('hidden');
     $('stage-status').classList.remove('hidden');
-    $('stage-status-text').textContent = 'Looking for someone awesome to vibe with...';
-    appendChatMessage('system', 'Searching for a match...');
+    $('stage-status-text').textContent = 'Looking for a match';
+    appendChatMessage('system', 'Searching for a match');
     $('chat-input').disabled = true;
     $('chat-send').disabled = true;
     $('btn-icebreaker').disabled = true;
@@ -448,7 +461,7 @@ function initSocket() {
   socket.on('matched', async (data) => {
     state.screen = 'connected';
     state.escConfirm = false;
-    $('btn-next').textContent = 'Next (ESC)';
+    setNextButtonText('Next');
     $('btn-retry-match').classList.add('hidden');
     $('chat-log').innerHTML = '';
     state.chatHistory = [];
@@ -463,12 +476,12 @@ function initSocket() {
     appendChatMessage(
       'system',
       shared.length > 0
-        ? `Connected${flagText}! You both like: ${shared.join(', ')}`
-        : `Connected${flagText}! Say hi!`
+        ? `Connected${flagText} · Shared: ${shared.join(', ')}`
+        : `Connected${flagText}`
     );
 
     if (data?.mode === 'video') {
-      $('stage-status-text').textContent = 'Connecting video...';
+      $('stage-status-text').textContent = 'Connecting video';
       await createPeerConnection(Boolean(data.initiator));
     }
   });
@@ -501,7 +514,7 @@ function initSocket() {
   });
 
   socket.on('typing', (data) => {
-    $('typing-bar').textContent = data?.isTyping ? 'Stranger is typing...' : '';
+    $('typing-bar').textContent = data?.isTyping ? 'Stranger is typing' : '';
   });
 
   socket.on('partner_ended', (data) => {
@@ -514,9 +527,9 @@ function initSocket() {
     $('btn-retry-match').classList.remove('hidden');
     $('stage-status-text').textContent =
       data?.reason === 'partner_safety_violation'
-        ? 'Stranger was disconnected by the Safety Shield.'
-        : 'Stranger left the chat.';
-    appendChatMessage('system', 'Stranger has disconnected.');
+        ? 'Stranger was disconnected by the safety shield'
+        : 'Stranger left the chat';
+    appendChatMessage('system', 'Stranger disconnected');
   });
 
   socket.on('report_ack', (data) => {
@@ -524,7 +537,7 @@ function initSocket() {
     state.screen = 'ended';
     $('stage-status').classList.remove('hidden');
     $('btn-retry-match').classList.remove('hidden');
-    $('stage-status-text').textContent = data?.message || 'Report submitted.';
+    $('stage-status-text').textContent = data?.message || 'Report submitted';
     appendChatMessage('system', 'Report submitted. Stranger disconnected.');
   });
 
@@ -537,46 +550,13 @@ function initAnimations() {
   if (window.gsap && window.ScrollTrigger) {
     window.gsap.registerPlugin(window.ScrollTrigger);
     window.gsap.from('.hero-left > *', {
-      y: 22,
+      y: 10,
       opacity: 0,
-      duration: 0.7,
-      stagger: 0.1,
+      duration: 0.45,
+      stagger: 0.05,
       ease: 'power3.out',
     });
-    window.gsap.from('.tilt-card', {
-      scrollTrigger: { trigger: '.tilt-grid', start: 'top 85%' },
-      y: 26,
-      opacity: 0,
-      duration: 0.65,
-      stagger: 0.1,
-      ease: 'power2.out',
-    });
   }
-
-  const cta = $('btn-start-vibing');
-  if (cta) {
-    cta.addEventListener('mousemove', (e) => {
-      const rect = cta.getBoundingClientRect();
-      const x = (e.clientX - rect.left - rect.width / 2) * 0.08;
-      const y = (e.clientY - rect.top - rect.height / 2) * 0.18;
-      cta.style.transform = `translate(${x}px, ${y}px)`;
-    });
-    cta.addEventListener('mouseleave', () => {
-      cta.style.transform = '';
-    });
-  }
-
-  document.querySelectorAll('.tilt-card').forEach((card) => {
-    card.addEventListener('mousemove', (e) => {
-      const r = card.getBoundingClientRect();
-      const rx = ((e.clientY - r.top) / r.height - 0.5) * -10;
-      const ry = ((e.clientX - r.left) / r.width - 0.5) * 10;
-      card.style.transform = `perspective(700px) rotateX(${rx}deg) rotateY(${ry}deg)`;
-    });
-    card.addEventListener('mouseleave', () => {
-      card.style.transform = '';
-    });
-  });
 }
 
 async function bootstrap() {
@@ -646,8 +626,8 @@ async function bootstrap() {
   if (shareBtn) {
     shareBtn.onclick = async () => {
       const shareData = {
-        title: 'Onegle — Meet New People Instantly, Safely',
-        text: 'Try Onegle — instant random video chat with a 3D globe, country filters, and built-in safety!',
+        title: 'Onegle — Instant, Safer Random Video Chat',
+        text: 'Try Onegle — instant random video chat with country filters and built-in safety.',
         url: 'https://onegle.onrender.com/',
       };
       if (navigator.share) {
@@ -660,10 +640,13 @@ async function bootstrap() {
       }
       try {
         await navigator.clipboard.writeText(`${shareData.text} ${shareData.url}`);
-        shareBtn.textContent = 'Invite Link Copied!';
-        setTimeout(() => {
-          shareBtn.textContent = 'Invite Friends / Share Onegle';
-        }, 2500);
+        const label = shareBtn.querySelector('span');
+        if (label) {
+          label.textContent = 'Invite link copied';
+          setTimeout(() => {
+            label.textContent = 'Share Onegle';
+          }, 2500);
+        }
       } catch {
         showAlert('Share this link: https://onegle.onrender.com/');
       }
@@ -674,7 +657,7 @@ async function bootstrap() {
     if (state.safetyState === 'blocked') return;
     closePeerConnection();
     state.escConfirm = false;
-    $('btn-next').textContent = 'Next (ESC)';
+    setNextButtonText('Next');
     state.socket?.emit('next');
   };
 
@@ -686,21 +669,21 @@ async function bootstrap() {
     stopLocalMedia();
     state.socket?.emit('leave');
     showWorkspace(false);
-    setSafetyBadge('idle', 'Safety Shield Ready');
+    setSafetyBadge('idle', 'Safety shield ready');
   };
 
   $('btn-mic').onclick = () => {
     if (!state.localStream) return;
     state.micMuted = !state.micMuted;
     state.localStream.getAudioTracks().forEach((t) => (t.enabled = !state.micMuted));
-    $('btn-mic').textContent = state.micMuted ? 'Unmute Mic' : 'Mute Mic';
+    $('btn-mic').textContent = state.micMuted ? 'Unmute mic' : 'Mute mic';
   };
 
   $('btn-cam').onclick = () => {
     if (!state.localStream) return;
     state.camOff = !state.camOff;
     state.localStream.getVideoTracks().forEach((t) => (t.enabled = !state.camOff));
-    $('btn-cam').textContent = state.camOff ? 'Cam On' : 'Cam Off';
+    $('btn-cam').textContent = state.camOff ? 'Cam on' : 'Cam off';
   };
 
   $('btn-mirror').onclick = () => {
@@ -710,7 +693,7 @@ async function bootstrap() {
 
   $('btn-sound').onclick = () => {
     state.soundOn = !state.soundOn;
-    $('btn-sound').textContent = state.soundOn ? 'Sound: On' : 'Sound: Off';
+    $('btn-sound').textContent = state.soundOn ? 'Sound on' : 'Sound off';
   };
 
   $('btn-blur').onclick = () => {
@@ -777,10 +760,10 @@ async function bootstrap() {
       triggerNext();
     } else {
       state.escConfirm = true;
-      $('btn-next').textContent = 'Confirm Next (ESC)';
+      setNextButtonText('Confirm');
       setTimeout(() => {
         state.escConfirm = false;
-        $('btn-next').textContent = 'Next (ESC)';
+        setNextButtonText('Next');
       }, 2500);
     }
   });

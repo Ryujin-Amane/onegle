@@ -4,12 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="google-site-verification" content="w7PTRxuhwX93Fjotnpt8WEpiqUdQyhwz28-3XtlYU_k" />
-    <title>Onegle — Meet New People Instantly, Safely</title>
+    <title>Onegle — Instant, Safer Random Video Chat</title>
     <meta
       name="description"
-      content="Onegle connects you with new people around the world for instant video and text conversations—private, encrypted, and protected by on-device AI safety."
+      content="Onegle connects you with new people around the world for instant video and text conversations—private, encrypted, and protected by on-device safety checks."
     />
-    <meta property="og:title" content="Onegle — Meet New People Instantly, Safely" />
+    <meta property="og:title" content="Onegle — Instant, Safer Random Video Chat" />
     <meta
       property="og:description"
       content="Instant random video chat with people worldwide. Private, encrypted, and protected by smart on-device safety."
@@ -18,10 +18,10 @@
     <meta property="og:url" content="https://onegle.onrender.com/" />
     <meta property="og:image" content="https://onegle.onrender.com/og-card.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Onegle — Meet New People Instantly, Safely" />
+    <meta name="twitter:title" content="Onegle — Instant, Safer Random Video Chat" />
     <meta
       name="twitter:description"
-      content="Spontaneous video and text conversations with people worldwide—built safely from day one."
+      content="Spontaneous video and text conversations with people worldwide, built safely from day one."
     />
     <meta name="twitter:image" content="https://onegle.onrender.com/og-card.png" />
     <link rel="canonical" href="https://onegle.onrender.com/" />
@@ -33,7 +33,7 @@
         "url": "https://onegle.onrender.com/",
         "applicationCategory": "SocialNetworkingApplication",
         "operatingSystem": "All",
-        "description": "Instant peer-to-peer random video and text chat with on-device AI safety, interest matching, and country filters.",
+        "description": "Instant peer-to-peer random video and text chat with on-device safety screening, interest matching, and country filters.",
         "offers": {
           "@type": "Offer",
           "price": "0",
@@ -44,24 +44,27 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <div class="gradient-mesh" aria-hidden="true"></div>
-
     <header class="navbar">
       <a href="/" class="brand">
-        <span class="brand-orb">O</span>
+        <span class="brand-mark" aria-hidden="true">
+          <span class="brand-mark-dot"></span>
+        </span>
         <span>Onegle</span>
       </a>
       <div class="nav-right">
-        <span id="safety-badge" class="pill">Safety Shield Ready</span>
-        <span class="pill pill-online">
-          <span class="pulse-dot"></span>
-          <span id="online-count">1</span> people online now
+        <span class="status-meta">
+          <span id="safety-dot" class="status-dot"></span>
+          <span id="safety-badge">Safety shield ready</span>
+        </span>
+        <span class="status-meta mono">
+          <span class="status-dot live"></span>
+          <span><span id="online-count">1</span> online</span>
         </span>
       </div>
     </header>
@@ -72,100 +75,140 @@
 
         <div class="hero-content">
           <div class="hero-left">
-            <span class="hero-badge">Private &amp; Encrypted • Smart Safety Shield</span>
-            <h1 class="hero-title">
-              Meet the world, <span class="neon-gradient">one vibe at a time.</span>
-            </h1>
+            <h1 class="hero-title">Talk to strangers around the world, safely</h1>
             <p class="hero-sub">
-              Instant video and text chats with real people worldwide. Nothing is recorded or
-              stored, and our built-in safety shield keeps conversations clean and welcoming.
+              Instant one-on-one video and text chat with no sign-up. Calls stay private between
+              you and your match, while on-device safety checks keep conversations clean.
             </p>
+            <div class="hero-note">
+              <span>No accounts required</span>
+              <span>Nothing recorded</span>
+              <span>18+ moderated</span>
+            </div>
           </div>
 
-          <div class="glass-card">
+          <div class="lobby-card">
             <div id="alert-banner" class="alert-banner hidden"></div>
 
             <div class="form-row">
               <div>
-                <label class="field-label" for="my-country">Your Country</label>
+                <label class="field-label" for="my-country">Your country</label>
                 <select id="my-country" class="select-input"></select>
               </div>
               <div>
-                <label class="field-label" for="target-country">Match With</label>
+                <label class="field-label" for="target-country">Match with</label>
                 <select id="target-country" class="select-input"></select>
               </div>
             </div>
 
-            <label class="field-label" for="interest-input">Interests (Optional)</label>
+            <label class="field-label" for="interest-input">Interests (optional)</label>
             <div id="tag-box" class="tag-box">
-              <input
-                id="interest-input"
-                class="tag-input"
-                placeholder="music, movies, gaming, travel..."
-              />
+              <input id="interest-input" class="tag-input" placeholder="Add a topic" />
             </div>
 
             <div id="quick-tags" class="quick-tags" aria-label="Popular interests">
-              <button type="button" class="quick-tag-btn" data-tag="music">+ Music</button>
-              <button type="button" class="quick-tag-btn" data-tag="gaming">+ Gaming</button>
-              <button type="button" class="quick-tag-btn" data-tag="movies">+ Movies</button>
-              <button type="button" class="quick-tag-btn" data-tag="travel">+ Travel</button>
-              <button type="button" class="quick-tag-btn" data-tag="anime">+ Anime</button>
-              <button type="button" class="quick-tag-btn" data-tag="fitness">+ Fitness</button>
+              <button type="button" class="quick-tag-btn" data-tag="music">Music</button>
+              <button type="button" class="quick-tag-btn" data-tag="gaming">Gaming</button>
+              <button type="button" class="quick-tag-btn" data-tag="movies">Movies</button>
+              <button type="button" class="quick-tag-btn" data-tag="travel">Travel</button>
+              <button type="button" class="quick-tag-btn" data-tag="anime">Anime</button>
+              <button type="button" class="quick-tag-btn" data-tag="fitness">Fitness</button>
             </div>
 
             <div class="mode-switch">
-              <button type="button" id="mode-video" class="mode-btn active">Video + Text</button>
-              <button type="button" id="mode-text" class="mode-btn">Text Only</button>
+              <button type="button" id="mode-video" class="mode-btn active">Video and text</button>
+              <button type="button" id="mode-text" class="mode-btn">Text only</button>
             </div>
 
             <label class="age-check">
               <input type="checkbox" id="age-confirm" />
               <span>
-                I confirm I am <strong>18+</strong> and agree to the
+                I confirm I am 18 or older and agree to the
                 <a href="/terms.html" target="_blank" rel="noopener">Terms of Service</a>,
                 <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>, and
                 <a href="/guidelines.html" target="_blank" rel="noopener">Community Guidelines</a>.
               </span>
             </label>
 
-            <button type="button" id="btn-start-vibing" class="magnetic-cta" disabled>
-              Start Vibing
-            </button>
-            <button
-              type="button"
-              id="btn-share-onegle"
-              class="btn"
-              style="width: 100%; margin-top: 10px;"
-            >
-              Invite Friends / Share Onegle
-            </button>
+            <div class="cta-stack">
+              <button type="button" id="btn-start-vibing" class="btn-primary" disabled>
+                Start chat
+              </button>
+              <button type="button" id="btn-share-onegle" class="btn-secondary-link">
+                <svg class="icon" viewBox="0 0 24 24">
+                  <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+                  <polyline points="16 6 12 2 8 6" />
+                  <line x1="12" y1="2" x2="12" y2="15" />
+                </svg>
+                <span>Share Onegle</span>
+              </button>
+            </div>
           </div>
         </div>
       </section>
 
       <section class="features-section">
-        <h2 class="section-heading">Everything you loved, made safer</h2>
-        <div class="tilt-grid">
-          <article class="tilt-card">
-            <div class="tilt-icon">🎥</div>
-            <h3>HD Video</h3>
-            <p>Crisp, direct peer-to-peer video and audio. Your calls are private and never saved.</p>
+        <div class="section-header">
+          <h2 class="section-heading">Built for spontaneous conversation</h2>
+          <p class="section-sub">
+            Everything that made random video chat fun, redesigned around privacy and safety.
+          </p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card">
+            <div class="feature-card-head">
+              <svg class="icon" viewBox="0 0 24 24">
+                <polygon points="23 7 16 12 23 17 23 7" />
+                <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+              </svg>
+              <h3>Direct video calls</h3>
+            </div>
+            <p>
+              Video and audio stream directly between you and your match. Nothing passes through
+              storage and nothing is ever recorded.
+            </p>
           </article>
-          <article class="tilt-card">
-            <div class="tilt-icon">⚡</div>
-            <h3>Interest Matching</h3>
-            <p>Add your favorite topics to meet people who share your vibe, or go completely random.</p>
+
+          <article class="feature-card">
+            <div class="feature-card-head">
+              <svg class="icon" viewBox="0 0 24 24">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
+              <h3>On-device safety shield</h3>
+            </div>
+            <p>
+              Camera feeds are checked locally on your device before matching, with instant blur
+              and one-click reporting during any call.
+            </p>
           </article>
-          <article class="tilt-card">
-            <div class="tilt-icon">🌍</div>
-            <h3>Global Flags</h3>
-            <p>Choose a specific country or connect with people from every corner of the world.</p>
+
+          <article class="feature-card">
+            <div class="feature-card-head">
+              <svg class="icon" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="2" y1="12" x2="22" y2="12" />
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+              </svg>
+              <h3>Country filters</h3>
+            </div>
+            <p>
+              Meet people from a specific country or leave it global to connect anywhere.
+            </p>
           </article>
-          <article class="tilt-card">
-            <div class="tilt-icon">🛡️</div>
-            <h3>Safe by Design</h3>
-            <p>Smart on-device safety checks, instant blur, and 1-click reporting keep things friendly.</p>
+
+          <article class="feature-card">
+            <div class="feature-card-head">
+              <svg class="icon" viewBox="0 0 24 24">
+                <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+                <line x1="7" y1="7" x2="7.01" y2="7" />
+              </svg>
+              <h3>Interest matching</h3>
+            </div>
+            <p>
+              Add topics you care about to pair with like-minded strangers first, then fall back to
+              general matching automatically.
+            </p>
           </article>
         </div>
       </section>
@@ -176,16 +219,26 @@
         <div class="video-stage">
           <video id="remote-video" autoplay playsinline></video>
           <div id="stage-status" class="stage-status">
-            <strong id="stage-status-text">Connecting...</strong>
-            <button type="button" id="btn-retry-match" class="btn btn-next hidden">
-              Find New Match
+            <strong id="stage-status-text">Connecting</strong>
+            <button type="button" id="btn-retry-match" class="btn btn-accent hidden">
+              Find new match
             </button>
           </div>
           <div class="stage-overlay-top">
-            <span id="connection-badge" class="pill">Ready</span>
+            <span class="stage-pill mono">
+              <span id="connection-dot" class="status-dot"></span>
+              <span id="connection-badge">Ready</span>
+            </span>
             <div style="display: flex; gap: 8px;">
               <button type="button" id="btn-blur" class="btn">Blur</button>
-              <button type="button" id="btn-fullscreen" class="btn" title="Fullscreen">⛶</button>
+              <button type="button" id="btn-fullscreen" class="btn" aria-label="Fullscreen">
+                <svg class="icon" viewBox="0 0 24 24">
+                  <polyline points="15 3 21 3 21 9" />
+                  <polyline points="9 21 3 21 3 15" />
+                  <line x1="21" y1="3" x2="14" y2="10" />
+                  <line x1="3" y1="21" x2="10" y2="14" />
+                </svg>
+              </button>
             </div>
           </div>
           <div class="pip-box">
@@ -194,15 +247,18 @@
         </div>
 
         <div class="controls-bar">
-          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <button type="button" id="btn-next" class="btn btn-next">Next (ESC)</button>
+          <div class="controls-group">
+            <button type="button" id="btn-next" class="btn btn-accent">
+              <span>Next</span>
+              <span class="keycap">Esc</span>
+            </button>
             <button type="button" id="btn-stop" class="btn">Stop</button>
           </div>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <button type="button" id="btn-mic" class="btn">Mute Mic</button>
-            <button type="button" id="btn-cam" class="btn">Cam Off</button>
-            <button type="button" id="btn-mirror" class="btn">Flip Cam</button>
-            <button type="button" id="btn-sound" class="btn">Sound: On</button>
+          <div class="controls-group">
+            <button type="button" id="btn-mic" class="btn">Mute mic</button>
+            <button type="button" id="btn-cam" class="btn">Cam off</button>
+            <button type="button" id="btn-mirror" class="btn">Flip cam</button>
+            <button type="button" id="btn-sound" class="btn">Sound on</button>
             <button type="button" id="btn-report" class="btn btn-danger">Report</button>
           </div>
         </div>
@@ -210,14 +266,10 @@
 
       <aside class="sidebar-chat">
         <div class="chat-head">
-          <span>Live Chat</span>
-          <div style="display: flex; gap: 6px; align-items: center;">
-            <button type="button" id="btn-icebreaker" class="btn-mini" disabled>
-              🎲 Icebreaker
-            </button>
-            <button type="button" id="btn-save-log" class="btn-mini" title="Save chat log">
-              Save Log
-            </button>
+          <span>Chat</span>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <button type="button" id="btn-icebreaker" class="btn-mini" disabled>Icebreaker</button>
+            <button type="button" id="btn-save-log" class="btn-mini">Save log</button>
           </div>
         </div>
         <div id="chat-log" class="chat-log"></div>
@@ -227,46 +279,46 @@
             id="chat-input"
             class="text-input"
             maxlength="500"
-            placeholder="Say hi..."
+            placeholder="Message"
             disabled
           />
-          <button type="submit" id="chat-send" class="btn btn-next" disabled>Send</button>
+          <button type="submit" id="chat-send" class="btn btn-accent" disabled>Send</button>
         </form>
       </aside>
     </main>
 
     <div id="report-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
       <div class="modal-box">
-        <h3 style="margin-top: 0;">Report &amp; Disconnect</h3>
-        <p style="color: var(--muted); font-size: 0.9rem;">
-          Reporting immediately ends this chat and helps keep Onegle safe for everyone.
+        <h3 style="margin-top: 0; font-weight: 500;">Report and disconnect</h3>
+        <p style="color: var(--text-secondary); font-size: 14px;">
+          Reporting immediately ends this chat and helps keep Onegle safe.
         </p>
         <label class="field-label" for="report-reason">Reason</label>
         <select id="report-reason" class="select-input" style="margin-bottom: 12px;">
-          <option value="nsfw">Inappropriate / 18+ Content</option>
-          <option value="harassment">Harassment / Threats</option>
-          <option value="underage">Suspected Underage (&lt;18)</option>
-          <option value="spam">Spam / Bot</option>
-          <option value="other">Other Violation</option>
+          <option value="nsfw">Inappropriate or 18+ content</option>
+          <option value="harassment">Harassment or threats</option>
+          <option value="underage">Suspected underage user</option>
+          <option value="spam">Spam or bot</option>
+          <option value="other">Other</option>
         </select>
-        <label class="field-label" for="report-details">Details (Optional)</label>
+        <label class="field-label" for="report-details">Details (optional)</label>
         <textarea
           id="report-details"
           class="text-input"
           rows="3"
           maxlength="300"
-          placeholder="Tell us what happened..."
-          style="margin-bottom: 14px;"
+          placeholder="Describe what happened"
+          style="margin-bottom: 16px;"
         ></textarea>
-        <div style="display: flex; justify-content: flex-end; gap: 10px;">
+        <div style="display: flex; justify-content: flex-end; gap: 8px;">
           <button type="button" id="report-cancel" class="btn">Cancel</button>
-          <button type="button" id="report-submit" class="btn btn-danger">Submit &amp; Leave</button>
+          <button type="button" id="report-submit" class="btn btn-danger">Submit and leave</button>
         </div>
       </div>
     </div>
 
     <footer class="site-footer">
-      <span>© 2026 Onegle. Private &amp; Encrypted • Nothing Recorded.</span>
+      <span>Onegle 2026</span>
       <nav class="footer-links">
         <a href="/terms.html">Terms of Service</a>
         <a href="/privacy.html">Privacy Policy</a>
