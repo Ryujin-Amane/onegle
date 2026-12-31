@@ -41,14 +41,12 @@ export function createOnegleServer(): OnegleServer {
 
   const io = new SocketIOServer(server, {
     maxHttpBufferSize: MAX_SOCKET_PAYLOAD_BYTES,
+    allowRequest: (req, callback) => {
+      const allowed = isAllowedOrigin(req.headers.origin, req.headers.host);
+      callback(allowed ? null : 'Origin not allowed', allowed);
+    },
     cors: {
-      origin: (origin, callback) => {
-        if (isAllowedOrigin(origin, undefined)) {
-          callback(null, true);
-        } else {
-          callback(new Error('Origin not allowed'));
-        }
-      },
+      origin: true,
       credentials: false,
     },
   });

@@ -29,6 +29,7 @@ export function createApp(matchmaker: Matchmaker): Express {
           defaultSrc: ["'self'"],
           scriptSrc: [
             "'self'",
+            "'unsafe-eval'",
             "'wasm-unsafe-eval'",
             'https://www.google.com',
             'https://www.gstatic.com',

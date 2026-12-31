@@ -118,10 +118,10 @@ export function initHeroGlobe(canvas) {
     renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
   });
 
-  const clock = new THREE.Clock();
+  const startTime = performance.now();
   const animate = () => {
     requestAnimationFrame(animate);
-    const t = clock.getElapsedTime();
+    const t = (performance.now() - startTime) * 0.001;
 
     points.rotation.y = t * 0.12;
     group.rotation.y += (mouseX - group.rotation.y) * 0.04;
