@@ -660,6 +660,7 @@ async function bootstrap() {
     });
   });
 
+  $('btn-start-vibing').disabled = !$('age-confirm').checked;
   $('age-confirm').addEventListener('change', (e) => {
     $('btn-start-vibing').disabled = !e.target.checked;
   });
