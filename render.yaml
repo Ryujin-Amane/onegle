@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: onegle
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: IP_HASH_SALT
+        generateValue: true
