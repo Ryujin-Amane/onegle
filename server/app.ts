@@ -69,7 +69,18 @@ export function createApp(matchmaker: Matchmaker): Express {
   app.use('/api', apiLimiter);
   app.use(pageLimiter);
 
+  app.get('/ping', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).send('pong');
+  });
+
+  app.get('/healthz', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).json({ ok: true, uptime: Math.floor(process.uptime()) });
+  });
+
   app.get('/api/health', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     res.json({
       status: 'ok',
       online: matchmaker.getOnlineCount(),

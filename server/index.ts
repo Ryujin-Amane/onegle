@@ -1,6 +1,7 @@
 import http from 'node:http';
 import { Server as SocketIOServer, type Socket } from 'socket.io';
 import { createApp } from './app.ts';
+import { startKeepAlive } from './keepalive.ts';
 import { Matchmaker } from './matchmaker.ts';
 import {
   chatSchema,
@@ -191,15 +192,18 @@ export function createOnegleServer(): OnegleServer {
   };
 }
 
-const isMain = import.meta.url === `file://${process.argv[1]}`;
+  const isMain = import.meta.url === `file://${process.argv[1]}`;
 if (isMain) {
   const port = Number(process.env.PORT ?? 3000);
   const { server, close } = createOnegleServer();
+  const keepAlive = startKeepAlive();
+
   server.listen(port, () => {
     console.log(`Onegle server listening on http://localhost:${port}`);
   });
 
   const shutdown = async () => {
+    keepAlive.stop();
     await close();
     process.exit(0);
   };
